@@ -1,0 +1,24 @@
+{
+  "name": "OP-048 Marketing Sales Automation Control Loop",
+  "nodes": [
+    {"parameters": {"path": "op-048-client-intake", "responseMode": "responseNode"}, "id": "webhook", "name": "Webhook - Client Automation Brief", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0]},
+    {"parameters": {"jsCode": "return items.map(item => ({ json: { op: 'OP-048', client: item.json.client || 'demo-client', phase: item.json.phase || 'assessment', systems: item.json.systems || [], objective: item.json.objective || '', source: item.json } }));"}, "id": "normalize", "name": "Normalize 5-Phase Brief", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0]},
+    {"parameters": {"jsCode": "const required = ['crm','ads','analytics']; const systems = ($json.systems || []).map(String).join(' ').toLowerCase(); const gaps = required.filter(r => !systems.includes(r)); return [{ json: { ...$json, gaps, ready_for_strategy: gaps.length === 0, delivery_phases: ['Assessment','Strategy','Implementation','Integration','Measurement'] } }];"}, "id": "assess", "name": "Assess Stack Gaps", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0]},
+    {"parameters": {"conditions": {"boolean": [{"value1": "={{ $json.ready_for_strategy }}", "value2": true}]}}, "id": "gate", "name": "IF Strategy Ready", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [660, 0]},
+    {"parameters": {"jsCode": "return [{ json: { ...$json, plan: { lead_qualification: 'score inbound/outbound leads', nurture: 'draft supervised follow-up', ads: 'route campaign signal to review', measurement: 'log attribution and outcome' }, guardrail: 'supervised approval before sending or campaign edits' } }];"}, "id": "strategy", "name": "Build Supervised Strategy Plan", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [880, -100]},
+    {"parameters": {"jsCode": "return [{ json: { ...$json, blocked: true, reason: 'Missing CRM, ads, or analytics mapping; keep in assessment phase.' } }];"}, "id": "blocked", "name": "Block Missing Stack Map", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [880, 120]},
+    {"parameters": {"jsCode": "return items.map(item => ({ json: { status: 'review_ready', op: 'OP-048', phase: item.json.ready_for_strategy ? 'strategy' : 'assessment', gaps: item.json.gaps, output: item.json.plan || item.json.reason, guardrail: item.json.guardrail || 'collect stack map first' } }));"}, "id": "summary", "name": "Build Client Review Summary", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1100, 0]},
+    {"parameters": {"respondWith": "json", "responseBody": "={{ $json }}"}, "id": "respond", "name": "Respond With Automation Plan", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [1320, 0]}
+  ],
+  "connections": {
+    "Webhook - Client Automation Brief": {"main": [[{"node": "Normalize 5-Phase Brief", "type": "main", "index": 0}]]},
+    "Normalize 5-Phase Brief": {"main": [[{"node": "Assess Stack Gaps", "type": "main", "index": 0}]]},
+    "Assess Stack Gaps": {"main": [[{"node": "IF Strategy Ready", "type": "main", "index": 0}]]},
+    "IF Strategy Ready": {"main": [[{"node": "Build Supervised Strategy Plan", "type": "main", "index": 0}], [{"node": "Block Missing Stack Map", "type": "main", "index": 0}]]},
+    "Build Supervised Strategy Plan": {"main": [[{"node": "Build Client Review Summary", "type": "main", "index": 0}]]},
+    "Block Missing Stack Map": {"main": [[{"node": "Build Client Review Summary", "type": "main", "index": 0}]]},
+    "Build Client Review Summary": {"main": [[{"node": "Respond With Automation Plan", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "tags": [{"name": "ipop-proof"}, {"name": "op-048"}]
+}

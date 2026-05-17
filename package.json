@@ -1,0 +1,9 @@
+{
+  "name": "n8n-marketing-sales-proof",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-proof.mjs"
+  }
+}
+
